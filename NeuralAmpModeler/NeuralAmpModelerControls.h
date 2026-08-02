@@ -30,7 +30,8 @@ enum class NAMBrowserState
 IRECT CornerButtonArea(const IRECT& rect)
 {
   const auto mainArea = rect.GetPadded(-20);
-  return mainArea.GetFromTRHC(50, 50).GetCentredInside(20, 20);
+  // Shift left so the gear clears the top-right screw on the custom skin
+  return mainArea.GetFromTRHC(50, 50).GetTranslated(-22.f, 0.f).GetCentredInside(20, 20);
 };
 
 class NAMSquareButtonControl : public ISVGButtonControl
@@ -96,7 +97,9 @@ public:
   : IVKnobControl(bounds, paramIdx, label, style, true)
   , IBitmapBase(bitmap)
   {
-    mInnerPointerFrac = 0.55;
+    mInnerPointerFrac = 0.48f;
+    mOuterPointerFrac = 0.82f;
+    mPointerThickness = 2.5f;
   }
 
   void OnRescale() override { mBitmap = GetUI()->GetScaledBitmap(mBitmap); }
@@ -109,15 +112,10 @@ public:
     const float angle = mAngle1 + (static_cast<float>(GetValue()) * (mAngle2 - mAngle1));
     DrawIndicatorTrack(g, angle, cx + 0.5, cy, widgetRadius);
     g.DrawFittedBitmap(mBitmap, knobRect);
-    float data[2][2];
-    RadialPoints(angle, cx, cy, mInnerPointerFrac * widgetRadius, mInnerPointerFrac * widgetRadius, 2, data);
-    g.PathCircle(data[1][0], data[1][1], 3);
-    g.PathFill(IPattern::CreateRadialGradient(data[1][0], data[1][1], 4.0f,
-                                              {{GetColor(mMouseIsOver ? kX3 : kX1), 0.f},
-                                               {GetColor(mMouseIsOver ? kX3 : kX1), 0.8f},
-                                               {COLOR_TRANSPARENT, 1.0f}}),
-               {}, &mBlend);
-    g.DrawCircle(COLOR_BLACK.WithOpacity(0.5f), data[1][0], data[1][1], 3, &mBlend);
+    // Soft charcoal tick mark on the knob face (less harsh than pure black)
+    const IColor pointerColor(255, 48, 42, 36);
+    g.DrawRadialLine(pointerColor, cx, cy, angle, mInnerPointerFrac * widgetRadius, mOuterPointerFrac * widgetRadius,
+                     &mBlend, mPointerThickness);
   }
 };
 
@@ -909,7 +907,7 @@ private:
 
       buildInfoStr.SetFormatted(100, "Version %s %s %s", verStr.Get(), PLUG()->GetArchStr(), PLUG()->GetAPIStr());
 
-      AddChildControl(new IURLControl(GetRECT().SubRectVertical(5, 0), "NEURAL AMP MODELER",
+      AddChildControl(new IURLControl(GetRECT().SubRectVertical(5, 0), "GRUPO MOOER DO ZAP",
                                       "https://www.neuralampmodeler.com", mText, COLOR_TRANSPARENT,
                                       PluginColors::HELP_TEXT_MO, PluginColors::HELP_TEXT_CLICKED));
       AddChildControl(new IVLabelControl(GetRECT().SubRectVertical(5, 1), "By Steven Atkinson", mStyle));
